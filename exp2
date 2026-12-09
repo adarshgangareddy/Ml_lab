@@ -1,0 +1,61 @@
+# ============================================================
+# PROGRAM 2: FEATURE SELECTION AND ENGINEERING
+# ============================================================
+
+# 1. Import Libraries
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.feature_selection import SelectKBest, chi2
+from sklearn.preprocessing import LabelEncoder
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score
+
+# 2. Load Dataset
+df = pd.read_csv('/content/drive/MyDrive/ML_Workspace/College/ML_Lab/notebooks/R24EF008/Titanic-Dataset.csv')
+
+# 3. Clean Duplicates & Handle Missing Values
+df = df.drop_duplicates()
+df['Age'] = df['Age'].fillna(df['Age'].median())
+df['Fare'] = df['Fare'].fillna(df['Fare'].median())
+df['Embarked'] = df['Embarked'].fillna(df['Embarked'].mode()[0])
+
+# 4. Feature Engineering
+df['FamilySize'] = df['SibSp'] + df['Parch'] + 1
+df['IsAlone'] = np.where(df['FamilySize'] == 1, 1, 0)
+
+df['AgeGroup'] = pd.cut(
+    df['Age'], bins=[0, 12, 18, 35, 60, 100],
+    labels=[0, 1, 2, 3, 4], include_lowest=True
+).astype(int)
+
+df['Title'] = df['Name'].str.extract(r',\s*([^.]*)\.', expand=False)
+rare_titles = ["Lady", "Countess", "Capt", "Col", "Don", "Dr", "Major", "Rev", "Sir", "Jonkheer", "Dona"]
+df['Title'] = df['Title'].replace(rare_titles, "Rare")
+df['Title'] = df['Title'].replace({"Mlle": "Miss", "Ms": "Miss", "Mme": "Mrs"})
+
+# 5. Label Encoding Categorical Columns
+for col in ['Sex', 'Embarked', 'Title']:
+    df[col] = LabelEncoder().fit_transform(df[col].astype(str))
+
+# 6. Select Features and Target
+features = ["Pclass", "Age", "FamilySize", "IsAlone", "AgeGroup", "Title", "Fare", "Sex", "Embarked"]
+X = df[features]
+y = df['Survived']
+
+# 7. Train-Test Split
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+# 8. Feature Selection using SelectKBest & Chi-Square
+selector = SelectKBest(score_func=chi2, k=5)
+X_train_sel = selector.fit_transform(X_train, y_train)
+X_test_sel = selector.transform(X_test)
+
+# 9. Train Model & Evaluate
+model = RandomForestClassifier(n_estimators=100, random_state=42)
+model.fit(X_train_sel, y_train)
+
+y_pred = model.predict(X_test_sel)
+print("Model Accuracy:", round(accuracy_score(y_test, y_pred) * 100, 2), "%")
