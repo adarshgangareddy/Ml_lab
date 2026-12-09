@@ -1,0 +1,63 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from google.colab import drive
+drive.mount('/content/drive')
+
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import (
+    accuracy_score, precision_score, recall_score, f1_score,
+    confusion_matrix, classification_report, roc_curve, roc_auc_score
+)
+
+df = pd.read_csv('/content/drive/MyDrive/ML_Workspace/College/ML_Lab/notebooks/R24EF008/heart.csv')
+df = df.drop_duplicates().copy()  # 1025 -> 302 unique rows
+
+X = df.drop(columns=["target"])
+y = df["target"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.20, random_state=42, stratify=y
+)
+
+model = RandomForestClassifier(n_estimators=100, random_state=42)
+model.fit(X_train, y_train)
+
+y_pred = model.predict(X_test)
+y_prob = model.predict_proba(X_test)[:, 1]
+
+cm = confusion_matrix(y_test, y_pred)
+roc_auc = roc_auc_score(y_test, y_prob)
+
+print(f"Accuracy : {accuracy_score(y_test, y_pred):.4f}")
+print(f"Precision: {precision_score(y_test, y_pred):.4f}")
+print(f"Recall   : {recall_score(y_test, y_pred):.4f}")
+print(f"F1 Score : {f1_score(y_test, y_pred):.4f}")
+print(f"ROC AUC  : {roc_auc:.4f}\n")
+print("Confusion Matrix:\n", cm)
+print("\nClassification Report:\n", classification_report(y_test, y_pred))
+
+# 1. Separate Confusion Matrix Heatmap
+plt.figure(figsize=(6, 4.5))
+sns.heatmap(
+    cm, annot=True, fmt="d", cmap="Blues",
+    xticklabels=["No Disease", "Disease"],
+    yticklabels=["No Disease", "Disease"]
+)
+plt.xlabel("Predicted Class")
+plt.ylabel("Actual Class")
+plt.title("Confusion Matrix")
+plt.show()
+
+# 2. Separate ROC Curve
+fpr, tpr, _ = roc_curve(y_test, y_prob)
+plt.figure(figsize=(6, 4.5))
+plt.plot(fpr, tpr, linewidth=2, label=f"ROC Curve (AUC={roc_auc:.3f})")
+plt.plot([0, 1], [0, 1], "k--")
+plt.xlabel("False Positive Rate")
+plt.ylabel("True Positive Rate")
+plt.title("ROC Curve")
+plt.legend()
+plt.grid(True)
+plt.show()
