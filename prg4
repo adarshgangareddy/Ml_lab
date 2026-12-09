@@ -1,0 +1,59 @@
+# ============================================================
+# PROGRAM 4: K-NEAREST NEIGHBORS (KNN) CLASSIFICATION
+# ============================================================
+
+# 1. Import Libraries
+import pandas as pd
+from google.colab import drive
+drive.mount('/content/drive')
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.impute import SimpleImputer
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import Pipeline
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+
+# 2. Load Dataset & Separate Features/Target
+df = pd.read_csv('/content/drive/MyDrive/ML_Workspace/College/ML_Lab/notebooks/R24EF008/heart.csv')
+X = df.drop(columns=['target'])
+y = df['target']
+
+# 3. Train-Test Split with Stratification
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+# 4. Build KNN Pipeline (Imputer + Scaler + KNN Model)
+knn_pipeline = Pipeline([
+    ('imputer', SimpleImputer(strategy='median')),
+    ('scaler', StandardScaler()),
+    ('knn', KNeighborsClassifier(n_neighbors=5))
+])
+
+# 5. Train and Predict
+knn_pipeline.fit(X_train, y_train)
+y_pred = knn_pipeline.predict(X_test)
+
+# 6. Evaluation
+
+cm = confusion_matrix(y_test, y_pred_knn)
+cm_df = pd.DataFrame(
+    cm,
+    index=['Actual: No Disease (0)', 'Actual: Disease (1)'],
+    columns=['Predicted: No Disease (0)', 'Predicted: Disease (1)']
+)
+
+print("=" * 55)
+print("             k-NN MODEL EVALUATION (k=5)            ")
+print("=" * 55)
+print(f"Accuracy Score: {accuracy_score(y_test, y_pred_knn):.4f}\n")
+
+print("Confusion Matrix:")
+print(cm_df.to_string())
+
+print("\n" + "-" * 55)
+print("Classification Report:")
+print("-" * 55)
+print(classification_report(y_test, y_pred_knn, target_names=['No Disease (0)', 'Disease (1)']))
+print("=" * 55)
