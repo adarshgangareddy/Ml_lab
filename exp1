@@ -1,0 +1,75 @@
+# =====================================================
+# PROGRAM 1: DATA PROFILING AND PREPROCESSING ON TITANIC
+# =====================================================
+
+# Step 1: Import Libraries
+import pandas as pd
+from sklearn.preprocessing import LabelEncoder, StandardScaler
+
+# Step 2: Load Dataset
+# (If using Jupyter/Colab upload dialog, or directly read 'Titanic.csv')
+df = pd.read_csv('/content/drive/MyDrive/ML_Workspace/College/ML_Lab/notebooks/R24EF008/Titanic-Dataset.csv')
+
+# =====================================================
+# 1. DATA PROFILING (Inspection)
+# =====================================================
+print("========== DATASET SHAPE ==========")
+print(df.shape)
+
+print("\n========== FIRST 5 RECORDS ==========")
+print(df.head())
+
+print("\n========== MISSING VALUES ==========")
+print(df.isnull().sum())
+
+print("\n========== DUPLICATE RECORDS ==========")
+print(df.duplicated().sum())
+
+print("\n========== STATISTICAL SUMMARY ==========")
+print(df.describe(include='all'))
+
+# =====================================================
+# 2. DATA CLEANING & MISSING VALUE TREATMENT
+# =====================================================
+# Drop duplicate rows
+df.drop_duplicates(inplace=True)
+
+# Impute numerical columns with Median
+df['Age'] = df['Age'].fillna(df['Age'].median())
+df['Fare'] = df['Fare'].fillna(df['Fare'].median())
+
+# Impute categorical column with Mode
+df['Embarked'] = df['Embarked'].fillna(df['Embarked'].mode()[0])
+
+# Drop 'Cabin' because it has too many missing values (687/891 missing)
+df.drop('Cabin', axis=1, inplace=True)
+'''if 'Cabin' in df.columns:
+    df.drop('Cabin', axis=1, inplace=True)
+'''
+# =====================================================
+# 3. ENCODING CATEGORICAL VARIABLES
+# =====================================================
+encoder = LabelEncoder()
+df['Sex'] = encoder.fit_transform(df['Sex'])          # Text to numeric (0 and 1)
+df['Embarked'] = encoder.fit_transform(df['Embarked']) # Text to numeric (0, 1, 2)
+
+# Save the Cleaned Dataset
+cleaned_file = "cleaned_titanic.csv"
+df.to_csv(cleaned_file, index=False)
+print("\nCleaned Dataset Saved as:", cleaned_file)
+
+# =====================================================
+# 4. FEATURE SCALING
+# =====================================================
+scaled_df = df.copy()
+scale_cols = ['Age', 'Fare', 'SibSp', 'Parch']
+
+scaler = StandardScaler()
+scaled_df[scale_cols] = scaler.fit_transform(scaled_df[scale_cols])
+
+# Save the Scaled Dataset
+scaled_file = "scaled_titanic.csv"
+scaled_df.to_csv(scaled_file, index=False)
+print("Scaled Dataset Saved as:", scaled_file)
+
+print("\nExperiment 1 Completed Successfully!")
