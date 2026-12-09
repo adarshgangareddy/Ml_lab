@@ -1,0 +1,268 @@
+# ============================================================
+# 1. IMPORT LIBRARIES
+# ============================================================
+
+from google.colab import drive
+drive.mount('/content/drive')
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import train_test_split
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+from sklearn.linear_model import LinearRegression
+from sklearn.pipeline import Pipeline
+
+from sklearn.metrics import (
+    mean_absolute_error,
+    mean_squared_error,
+    r2_score
+)
+
+
+# ============================================================
+# 2. LOAD DATASET
+# ============================================================
+
+df = pd.read_csv(
+    '/content/drive/MyDrive/ML_Workspace/College/ML_Lab/notebooks/R24EF008/housing.csv'
+)
+
+print("Dataset loaded successfully!")
+print("Dataset shape:", df.shape)
+print(df.head())
+
+
+# ============================================================
+# 3. SEPARATE FEATURES (X) AND TARGET (y)
+# ============================================================
+
+target_column = 'median_house_value'
+
+X = df.drop(columns=[target_column])
+y = df[target_column]
+
+print("\nFeatures:")
+print(X.columns.tolist())
+
+print("\nTarget:")
+print(y.head())
+
+
+# ============================================================
+# 4. CONVERT CATEGORICAL DATA INTO NUMBERS
+# ============================================================
+
+print("\nBefore conversion:")
+print(X.head())
+
+X = pd.get_dummies(X, drop_first=True, dtype=int)
+
+print("\nAfter conversion:")
+print(X.head())
+
+
+# ============================================================
+# 5. SPLIT DATA INTO TRAINING AND TESTING SETS
+# ============================================================
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.20,
+    random_state=42
+)
+
+print("\nTraining data:", X_train.shape)
+print("Testing data:", X_test.shape)
+
+
+# ============================================================
+# 6. HANDLE MISSING VALUES
+# ============================================================
+
+print("\nMissing values before imputation:")
+print(X_train.isnull().sum())
+
+imputer = SimpleImputer(strategy='median')
+
+# Learn median values using training data only
+X_train = pd.DataFrame(
+    imputer.fit_transform(X_train),
+    columns=X_train.columns,
+    index=X_train.index
+)
+
+# Use the same medians on test data
+X_test = pd.DataFrame(
+    imputer.transform(X_test),
+    columns=X_test.columns,
+    index=X_test.index
+)
+
+print("\nMissing values after imputation:")
+print(X_train.isnull().sum().sum())
+print(X_test.isnull().sum().sum())
+
+
+# ============================================================
+# 7. LINEAR REGRESSION
+# ============================================================
+
+linear_model = LinearRegression()
+
+linear_model.fit(X_train, y_train)
+
+y_pred_linear = linear_model.predict(X_test)
+
+print("\nLinear Regression model trained successfully!")
+
+comparison_linear = pd.DataFrame({
+    "Actual Price": y_test.values,
+    "Predicted Price": y_pred_linear
+})
+
+print("\nLinear Regression predictions:")
+print(comparison_linear.head(10))
+
+
+# ============================================================
+# 8. EVALUATE LINEAR REGRESSION
+# ============================================================
+
+mae_linear = mean_absolute_error(y_test, y_pred_linear)
+
+mse_linear = mean_squared_error(y_test, y_pred_linear)
+
+rmse_linear = np.sqrt(mse_linear)
+
+r2_linear = r2_score(y_test, y_pred_linear)
+
+print("\nLinear Regression Results")
+print("-------------------------")
+print("MAE  :", round(mae_linear, 2))
+print("MSE  :", round(mse_linear, 2))
+print("RMSE :", round(rmse_linear, 2))
+print("R²   :", round(r2_linear, 4))
+
+
+# ============================================================
+# 9. POLYNOMIAL REGRESSION USING PIPELINE
+# ============================================================
+
+degree = 2
+
+polynomial_model = Pipeline([
+    (
+        "polynomial_features",
+        PolynomialFeatures(
+            degree=degree,
+            include_bias=False
+        )
+    ),
+    (
+        "scaler",
+        StandardScaler()
+    ),
+    (
+        "linear_regression",
+        LinearRegression()
+    )
+])
+
+print("\nPolynomial Regression pipeline created!")
+
+
+# ============================================================
+# 10. TRAIN POLYNOMIAL REGRESSION
+# ============================================================
+
+polynomial_model.fit(X_train, y_train)
+
+y_pred_poly = polynomial_model.predict(X_test)
+
+print("Polynomial Regression model trained successfully!")
+
+comparison_poly = pd.DataFrame({
+    "Actual Price": y_test.values,
+    "Predicted Price": y_pred_poly
+})
+
+print("\nPolynomial Regression predictions:")
+print(comparison_poly.head(10))
+
+
+# ============================================================
+# 11. EVALUATE POLYNOMIAL REGRESSION
+# ============================================================
+
+mae_poly = mean_absolute_error(y_test, y_pred_poly)
+
+mse_poly = mean_squared_error(y_test, y_pred_poly)
+
+rmse_poly = np.sqrt(mse_poly)
+
+r2_poly = r2_score(y_test, y_pred_poly)
+
+print("\nPolynomial Regression Results")
+print("-----------------------------")
+print("MAE  :", round(mae_poly, 2))
+print("MSE  :", round(mse_poly, 2))
+print("RMSE :", round(rmse_poly, 2))
+print("R²   :", round(r2_poly, 4))
+
+
+# ============================================================
+# 12. FINAL MODEL COMPARISON
+# ============================================================
+
+results = pd.DataFrame({
+    "Model": [
+        "Linear Regression",
+        "Polynomial Regression"
+    ],
+    "MAE": [
+        mae_linear,
+        mae_poly
+    ],
+    "MSE": [
+        mse_linear,
+        mse_poly
+    ],
+    "RMSE": [
+        rmse_linear,
+        rmse_poly
+    ],
+    "R2 Score": [
+        r2_linear,
+        r2_poly
+    ]
+})
+
+print("\n====================================")
+print("FINAL MODEL COMPARISON")
+print("====================================")
+print(results.round(4).to_string(index=False))
+
+
+# ============================================================
+# 13. VISUALIZATION (ACTUAL VS PREDICTED)
+# ============================================================
+
+# Visualization 1: Linear Regression
+plt.figure(figsize=(8, 6))
+plt.scatter(y_test, y_pred_linear, alpha=0.5)
+plt.xlabel("Actual House Value")
+plt.ylabel("Predicted House Value")
+plt.title("Linear Regression: Actual vs Predicted")
+plt.show()
+
+# Visualization 2: Polynomial Regression
+plt.figure(figsize=(8, 6))
+plt.scatter(y_test, y_pred_poly, alpha=0.5)
+plt.xlabel("Actual House Value")
+plt.ylabel("Predicted House Value")
+plt.title("Polynomial Regression: Actual vs Predicted")
+plt.show()
